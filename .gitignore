@@ -1,0 +1,7 @@
+build/
+install/
+install_firmware/
+log/
+*.log
+*.rrd
+*.bak*
