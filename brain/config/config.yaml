@@ -1,0 +1,153 @@
+brain_node:
+  ros__parameters:
+    game:
+      team_id: 92 # must be consistant with GameControl
+      player_id: 1 # 1 | 2 | 3 | 4 | 5  (must be different on every robot in the same game)
+      field_type: "kid_size" # adult_size | kid_size | robo_league
+      player_role: "striker" # striker | goal_keeper  (field robots are all "striker"; lead/support/defender are assigned dynamically by cost)
+      treat_person_as_robot: false
+      number_of_players: 3
+      # Used for 5 player games. Set to the player_id being replaced, else keep -1 (keep -1 if goalkeeper is being replaced).
+      tactical_slot_id: -1
+      
+    robot:
+      robot_height: 1.0 # Keep existing geometry unless confirmed T1: launch robot_model:=T1 selects 1.12.
+      odom_factor: 1.2 
+      vx_factor: 0.50 
+      yaw_offset: 0.0 
+      vx_limit: 2.0
+      vy_limit: 1.4
+      vtheta_limit: 1.4 
+      sdk_name: "" # Empty uses /LocoApiTopicReq, matching the working demo.
+      visual_kick_supported: true # Cancellation only; set false if unavailable on this model.
+      visual_kick_version: 1 # Booster V2 enum value; not firmware version.
+      enable_mechanical_kick: false # Requires verification of private API/body below.
+      kick_api_id: 100011
+      kick_body: "{\"kick_speed\":0.5,\"kick_dir\":0.0}"
+
+    strategy:
+      ball_confidence_threshold: 50.0 
+      ball_memory_timeout: 5.0 
+      tm_ball_dist_threshold: 2.0 
+      limit_near_ball_speed: false 
+      near_ball_speed_limit: 0.2 
+      near_ball_range: 3.0
+      goal_line_push_zone_depth: 0.5
+      abort_kick_when_ball_moved: true
+      # Allow each 5v5 defender role to chase, adjust, and kick in our half.
+      # When both are enabled, ball-side ownership prevents both defenders engaging.
+      defender_close_chase: true
+      defender_far_chase: true
+      # Defenders beyond this distance stay in formation.
+      defender_chase_max_range: 2.5
+      set_play:
+        early_kick_enable: true
+        duration_sec: 45.0
+        force_after_ratio: 0.85
+        min_prepare_sec: 3.0
+        stable_msec: 500.0
+        max_ball_range: 0.55
+        min_ball_x: 0.0
+        max_ball_x: 0.45
+        max_abs_y_error: 0.35
+        max_abs_yaw: 0.50
+        max_kick_dir_error: 0.60
+        require_goal_alignment: true
+      cooperation: 
+        enable_role_switch: false 
+        ball_control_cost_threshold: 20.0 
+      team_color_mapping:
+        enable: true
+        apply_to_behavior: true
+        use_manual_override: false
+        manual_field_color: blue
+        manual_goalkeeper_color: blue
+      high_press:
+        enable: true
+        opponent_possession_acquire_distance: 1.3
+        opponent_possession_release_distance: 1.8
+        aggressive_vx_limit: 2.0
+        accel_attack: 1000.0
+        decel_brake: 3.0
+
+    obstacle_avoidance:
+      depth_sample_step: 16 
+      obstacle_min_height: 0.35 
+      grid_size: 0.2 
+      max_x: 3.0 
+      max_y: 5.0 
+      exclusion_x: 0.3 
+      exclusion_y: 0.4 
+      ball_exclusion_radius: 0.0 
+      ball_exclusion_height: 0.3 
+      occupancy_threshold: 1500
+      collision_threshold: 0.3 
+      safe_distance: 2.0 
+      avoid_secs: 3.0 
+      enable_freekick_avoid: false 
+      freekick_start_placing_safe_distance: 0.1 
+      freekick_start_placing_avoid_secs: 2.5 
+      obstacle_memory_msecs: 500. 
+      avoid_during_kick: false 
+      kick_ao_safe_dist: 3.0 
+      kick_ao_use_shoot: false 
+      avoid_during_chase: true 
+      chase_ao_safe_dist: 3.5 
+
+    locator:
+      min_marker_count: 5
+      max_residual: 0.3 
+
+    enable_com: true
+
+    team_comms:
+      # Base per-robot send interval while PLAYING.
+      # Recommended team presets (use the same value on every robot):
+      #   3 players: 400 ms
+      #   4 players: 600 ms
+      #   5 players: 700 ms
+      play_interval_ms: 400
+
+      # Per-robot send interval while READY or SET.
+      nonplay_interval_ms: 5000
+
+      # false preserves fixed-rate behavior using the two intervals above.
+      # true increases the PLAY interval as the GameController team-message
+      # budget falls, and stops all counted sends at the reserve.
+      dynamic_rate_enabled: false
+      dynamic_reserve_budget: 300
+      dynamic_max_interval_ms: 3000
+
+    rerunLog:
+      enable_tcp: false 
+      server_ip: "127.0.0.1:9876" 
+      enable_file: false 
+      log_dir: "/home/booster/Workspace/rrlog"
+      max_log_file_mins: 5.0 
+      img_interval: 1 
+    
+    recovery:
+      retry_max_count: 2
+
+    vision:
+        image_topic: "/camera/camera/color/image_raw" 
+        depth_image_topic: "/camera/camera/aligned_depth_to_color/image_raw" 
+        cam_pixel_width: 1280. 
+        cam_pixel_height: 720. 
+        cam_fov_x: 90.0 
+        cam_fov_y: 60.0 
+    
+    # IP of the new HSL GameController-master laptop. Update before each game.
+    game_control_ip: "" # Learn accepted matching-team sender; gc_ip launch argument pins both directions.
+
+    # for fun and debug
+    sound:
+      enable: false 
+      sound_pack: "espeak" 
+
+    whistle:
+      enable: false
+      topic: "/whistle_detection/detected"
+      memory_msecs: 11000.0
+      override_game_controller: true
+      play_sound: false

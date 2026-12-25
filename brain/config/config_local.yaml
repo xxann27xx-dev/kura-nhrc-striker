@@ -1,0 +1,11 @@
+brain_node:
+  ros__parameters:
+    strategy:
+      team_color_mapping:
+        enable: true
+        # Keep behavior unchanged while validating the classifier and mapping logs.
+        apply_to_behavior: true
+        # Set true for bench testing when no Game Controller is publishing.
+        use_manual_override: false
+        manual_field_color: red
+        manual_goalkeeper_color: yellow
