@@ -1,0 +1,11 @@
+<!-- Standalone runner for the RightFootKick subtree -->
+<!-- Launch with:  ros2 launch brain launch.py tree:=right_foot_kick -->
+<root BTCPP_format="4">
+    <include path="./subtrees/subtree_right_foot_kick.xml"/>
+
+    <BehaviorTree ID="MainTree">
+        <Sequence name="root">
+            <SubTree ID="RightFootKick" _autoremap="true"/>
+        </Sequence>
+    </BehaviorTree>
+</root>

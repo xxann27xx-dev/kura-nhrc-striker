@@ -1,0 +1,27 @@
+<!-- Test tree: run goalkeeper logic without game controller staging.
+     LT + X (control_state=1): manual override.
+     LT + A (control_state=2): enter field and self-locate.
+     LT + B (control_state=3): play as goalkeeper (SelfLocate + Locate + Y_Keeper/Chase/Adjust/Kick inside goalie subtree).
+     Requires player_role: "goal_keeper" in config.yaml. -->
+
+<root BTCPP_format="4">
+    <include path="./subtrees/subtree_cam_find_and_track_ball.xml" />
+    <include path="./subtrees/goalie.xml" />
+
+    <BehaviorTree ID="MainTree">
+        <Sequence name="root">
+
+            <ReactiveSequence _while="control_state==2" name="LT+A: enter field and locate">
+                <Speak text="locate" />
+                <CamScanField _while="!odom_calibrated"/>
+                <SubTree ID="CamFindAndTrackBall" _autoremap="true" _while="odom_calibrated" />
+                <SelfLocateEnterField />
+            </ReactiveSequence>
+
+            <ReactiveSequence _while="control_state==3" name="LT+B: goalkeeper play (localize, track ball, Y_Keeper positions on goal line, Chase/Kick when needed)">
+                <SubTree ID="goalie" _autoremap="true" />
+            </ReactiveSequence>
+
+        </Sequence>
+    </BehaviorTree>
+</root>
