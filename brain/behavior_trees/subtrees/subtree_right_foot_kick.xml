@@ -1,0 +1,74 @@
+<!-- 右脚踢球: 站在球的左侧, 用右脚踢球 -->
+<!-- Right-foot kick: align slightly to the LEFT of the ball so the ball sits
+     in front of the right foot, then kick.
+     Uses the Adjust node's foot_offset port (+ = right foot, - = left foot). -->
+<root BTCPP_format="4">
+    <include path="./subtree_cam_find_and_track_ball.xml"/>
+
+    <BehaviorTree ID="RightFootKick">
+        <ReactiveSequence>
+            <!-- Keep the ball in the camera frame the whole time -->
+            <SubTree ID="CamFindAndTrackBall" _autoremap="true"/>
+
+            <!-- Compute the desired kick direction toward goal -->
+            <CalcKickDir/>
+
+            <Sequence>
+                <!-- Coarse approach: get near the ball from the correct side -->
+                <Chase
+                    _while="ball_range > 0.9"
+                    speed="1"
+                    vx_limit="1.2"
+                    vy_limit="0.4"
+                    vtheta_limit="1.2"
+                    dist="0.1"
+                    safe_dist="0.5"/>
+
+                <!-- Fine alignment: stand left of the ball for a right-foot kick -->
+                <Adjust
+                    _while="ball_range &lt;= 0.9 &amp;&amp; !pass_kick_active"
+                    turn_threshold="0.5"
+                    range="0.35"
+                    vx_limit="0.7"
+                    vy_limit="0.5"
+                    vtheta_limit="1.6"
+                    vtheta_factor="2.5"
+                    tangential_speed_far="0.45"
+                    tangential_speed_near="0.12"
+                    near_threshold="0.10"
+                    no_turn_threshold="0.06"
+                    turn_first_threshold="0.6"
+                    foot_offset="0.08"/>
+
+                <Kick
+                    speed_limit="1.0"
+                    min_msec_kick="800"
+                    msecs_stablize="500"/>
+
+                <!-- Mechanical PassKick (deprecated):
+                <PassKick
+                    api_id="100011"
+                    kick_speed="0.5"
+                    kick_dir="0.0"
+                    auto_kick_dir="false"
+                    max_ball_range="0.55"
+                    min_ball_x="0.0"
+                    max_ball_x="0.45"
+                    target_ball_y="-0.08"
+                    max_abs_y_error="0.35"
+                    max_abs_yaw="0.50"
+                    step_vx="0.0"
+                    step_msec="0"
+                    settle_msec="50"
+                    hold_msec="350"
+                    cooldown_msec="0"
+                    require_shooting_zone="false"
+                    require_passkick_zone="false"
+                    require_goal_alignment="true"
+                    max_kick_dir_error="0.60"
+                    skip_opponent_goal_line="false" />
+                -->
+            </Sequence>
+        </ReactiveSequence>
+    </BehaviorTree>
+</root>

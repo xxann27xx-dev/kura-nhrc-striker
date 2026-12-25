@@ -1,0 +1,174 @@
+<root BTCPP_format="4">
+    <include path="./subtree_cam_find_and_track_ball.xml"/>
+    <include path="./subtree_find_ball.xml"/>
+    <include path="./subtree_locate.xml"/>
+
+    <BehaviorTree ID="StrikerPlay">
+        <ReactiveSequence>
+            <SelfLocate mode="trust_direction"/>
+            <SubTree ID="Locate" _autoremap="true" _while="decision!='find'"/>
+
+            <ReactiveSequence _while="wait_for_opponent_kickoff" name="等待对方开球">
+                <SubTree ID="CamFindAndTrackBall" _autoremap="true"/>
+                <SetVelocity/>
+            </ReactiveSequence>
+
+            <ReactiveSequence _while="!wait_for_opponent_kickoff" name="/正常比赛, 即已方开球或对方已经开球">
+                <Sequence _while="ball_out">
+                    <SubTree ID="CamFindAndTrackBall" _autoremap="true"/>
+                    <GoBackInField/>
+                    <SubTree ID="Locate" _autoremap="true" _while="decision!='find'"/>
+                </Sequence>
+
+                <ReactiveSequence _while="!ball_out">
+                    <ReactiveSequence>
+                        <SelfLocate mode="trust_direction" msecs_interval="300"/>
+                        <SubTree ID="CamFindAndTrackBall" _autoremap="true"/>
+
+                        <CalcKickDir/>
+                        <CalcPassTarget
+                            min_ball_x="-3.5"
+                            max_ball_x="0.0"
+                            has_ball_range="0.8"
+                            min_opponents="2"
+                            pressure_radius="2.0"
+                            lane_clearance="0.55"
+                            target_clearance="1.0"
+                            side_margin="3.0"
+                            min_pass_dist="1.5"
+                            max_pass_dist="9.0"
+                            speed_min="0.6"
+                            speed_max="2.4"/>
+
+                        <Sequence>
+                            <ReactiveSequence>
+                                <StrikerDecide
+                                    chase_threshold="1.2"
+                                    decision_in="{decision}"
+                                    decision_out="{decision}"
+                                    position="offense"
+                                    kickyaw="0.06"
+                                    role_kcost="1.5"
+                                    role_takeover_margin="0.9"
+                                    role_takeover_confirm_msec="400"
+                                    role_min_hold_msec="800"
+                                    role_no_attacker_timeout_msec="3000"
+                                    role_comm_timeout_msec="4500"
+                                    role_initial_attacker_id="2"
+                                    chase_kick_dir_override="{chase_kick_dir_override}"
+                                    chase_kick_dir="{chase_kick_dir}"
+                                />
+                            </ReactiveSequence>
+
+                            <!-- 5v5 SUPPORT STRIKER: trail the lead in triangle behind/centred. -->
+                            <Assist
+                                _while="decision == 'supporting'"
+                                vx_limit="1.6"
+                                vy_limit="1.0"
+                                dist_tolerance="0.4"
+                                theta_tolerance="0.4"
+                                dist_to_goalline="0.8"/>
+
+                            <!-- 5v5 DEFENDER: hold imaginary-goal mirror (or cross-field y-keep in fallback). -->
+                            <DefenderPosition
+                                _while="decision == 'defend_pos'"
+                                close_goalie_front_offset="2.5"
+                                far_goalie_front_offset="1.5"
+                                mirror_fraction="0.33"
+                                opp_quarter_fraction="0.25"
+                                single_def_x_fraction="0.18"
+                                vx_limit="0.9"
+                                vy_limit="0.6"
+                                vtheta_limit="1.0"
+                                x_tolerance="0.25"
+                                y_tolerance="0.25"
+                                theta_tolerance="0.3"/>
+
+                            <MoveToPoseOnField
+                                _while="decision == 'go_long'"
+                                x="{pass_target_x}"
+                                y="{pass_target_y}"
+                                theta="{pass_target_theta}"
+                                vx_limit="1.0"
+                                vy_limit="0.6"
+                                vtheta_limit="1.0"
+                                x_tolerance="0.25"
+                                y_tolerance="0.25"
+                                theta_tolerance="0.4"
+                                avoid_obstacle="true"/>
+
+                            <DefenceChase
+                                _while="decision == 'retreat'"
+                                vx_limit="0.2"
+                                vy_limit="0.8"/>
+
+                            <Chase
+                                _while="decision == 'chase'"
+                                speed="1"
+                                vx_limit="1.2"
+                                vy_limit="0.4"
+                                vtheta_limit="1.2"
+                                dist="0.1"
+                                safe_dist="0.5"
+                                kick_dir_override="{chase_kick_dir_override}"
+                                kick_dir="{chase_kick_dir}"/>
+
+                            <Adjust
+                                _while="decision =='adjust' || decision == 'pass_adjust'"
+                                turn_threshold="0.5"
+                                range="0.0"
+                                vx_limit="2.0"
+                                vy_limit="0.95"
+                                vtheta_limit="2.0"
+                                vtheta_factor="5.0"
+                                tangential_speed_far="0.45"
+                                tangential_speed_near="0.35"
+                                near_threshold="0.10"
+                                no_turn_threshold="0.06"
+                                turn_first_threshold="0.5"/>
+
+                            <!-- Automatic kickoff/start leg shot disabled; manual kickLeg() support remains in code. -->
+                            <KickLeg _while="decision == 'shoot' &amp;&amp; !is_kicking_off"/>
+
+                            <Kick
+                                _while="decision == 'pass'"
+                                speed_limit="{pass_speed_limit}"
+                                min_msec_kick="1000"
+                                msecs_stablize="500"/>
+
+                            <Adjust
+                                _while="decision == 'kick' &amp;&amp; is_kicking_off &amp;&amp; !pass_kick_active"
+                                turn_threshold="0.50"
+                                range="0.35"
+                                vx_limit="0.7"
+                                vy_limit="0.5"
+                                vtheta_limit="1.6"
+                                vtheta_factor="2.5"
+                                tangential_speed_far="0.45"
+                                tangential_speed_near="0.12"
+                                near_threshold="0.10"
+                                no_turn_threshold="0.06"
+                                turn_first_threshold="0.6"/>
+
+                            <Kick
+                                _while="decision == 'kick' &amp;&amp; is_kicking_off &amp;&amp; (gc_game_phase == 0 || is_lead)"
+                                speed_limit="1.5"
+                                min_msec_kick="800"
+                                msecs_stablize="500"/>
+
+                            <Kick
+                                _while="decision == 'kick' &amp;&amp; !is_kicking_off"
+                                speed_limit="2.4"
+                                min_msec_kick="800"
+                                msecs_stablize="500"/>
+
+                            <Kick
+                                _while="decision == 'cross'"
+                                speed_limit="1.0"/>
+                        </Sequence>
+                    </ReactiveSequence>
+                </ReactiveSequence>
+            </ReactiveSequence>
+        </ReactiveSequence>
+    </BehaviorTree>
+</root>

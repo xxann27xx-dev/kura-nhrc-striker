@@ -1,0 +1,60 @@
+<!-- DEPRECATED: mechanical PassKick removed — use subtree_set_play_push_kick.xml (SetPlayPushKick).
+<root BTCPP_format="4">
+    <include path="./subtree_cam_find_and_track_ball.xml"/>
+
+    <BehaviorTree ID="SetPlayPassKick">
+        <ReactiveSequence>
+            <SubTree ID="CamFindAndTrackBall" _autoremap="true"/>
+            <CalcKickDir/>
+
+            <Sequence>
+                <Chase
+                    _while="ball_range > 0.9"
+                    speed="1"
+                    vx_limit="1.2"
+                    vy_limit="0.4"
+                    vtheta_limit="1.2"
+                    dist="0.1"
+                    safe_dist="0.5"/>
+
+                <Adjust
+                    _while="ball_range &lt;= 0.9 &amp;&amp; !pass_kick_active"
+                    turn_threshold="0.5"
+                    range="0.35"
+                    vx_limit="0.7"
+                    vy_limit="0.5"
+                    vtheta_limit="1.6"
+                    vtheta_factor="2.5"
+                    tangential_speed_far="0.45"
+                    tangential_speed_near="0.12"
+                    near_threshold="0.10"
+                    no_turn_threshold="0.06"
+                    turn_first_threshold="0.6"
+                    foot_offset="0.08"/>
+
+                <PassKick
+                    api_id="100011"
+                    kick_speed="1.0"
+                    kick_dir="9.0"
+                    auto_kick_dir="false"
+                    max_ball_range="0.55"
+                    min_ball_x="0.0"
+                    max_ball_x="0.45"
+                    target_ball_y="-0.08"
+                    max_abs_y_error="0.35"
+                    max_abs_yaw="0.50"
+                    step_vx="0.0"
+                    step_msec="0"
+                    settle_msec="50"
+                    hold_msec="350"
+                    cooldown_msec="0"
+                    require_shooting_zone="false"
+                    require_passkick_zone="false"
+                    require_goal_alignment="true"
+                    max_kick_dir_error="0.60"
+                    skip_opponent_goal_line="false"/>
+            </Sequence>
+        </ReactiveSequence>
+    </BehaviorTree>
+</root>
+-->

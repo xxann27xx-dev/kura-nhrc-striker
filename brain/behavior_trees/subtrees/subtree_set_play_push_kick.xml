@@ -1,0 +1,44 @@
+<!-- Set-play push kick (walking Kick / crab-walk into ball).
+     Replaces mechanical PassKick for FK, corner, penalty, shootout.
+     Tune strength via speed_limit only (no kick_dir / API body). -->
+<root BTCPP_format="4">
+    <include path="./subtree_cam_find_and_track_ball.xml"/>
+
+    <BehaviorTree ID="SetPlayPushKick">
+        <ReactiveSequence>
+            <SubTree ID="CamFindAndTrackBall" _autoremap="true"/>
+            <CalcKickDir/>
+
+            <Sequence>
+                <Chase
+                    _while="ball_range > 0.9"
+                    speed="1"
+                    vx_limit="1.2"
+                    vy_limit="0.4"
+                    vtheta_limit="1.2"
+                    dist="0.1"
+                    safe_dist="0.5"/>
+
+                <Adjust
+                    _while="ball_range &lt;= 0.9 &amp;&amp; !pass_kick_active"
+                    turn_threshold="0.5"
+                    range="0.35"
+                    vx_limit="0.7"
+                    vy_limit="0.5"
+                    vtheta_limit="1.6"
+                    vtheta_factor="2.5"
+                    tangential_speed_far="0.45"
+                    tangential_speed_near="0.12"
+                    near_threshold="0.10"
+                    no_turn_threshold="0.06"
+                    turn_first_threshold="0.6"
+                    foot_offset="0.08"/>
+
+                <Kick
+                    speed_limit="1.5"
+                    min_msec_kick="800"
+                    msecs_stablize="500"/>
+            </Sequence>
+        </ReactiveSequence>
+    </BehaviorTree>
+</root>
